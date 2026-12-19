@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mathe-Abenteuer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#2b2350; --soft:#6b6390; --card:#ffffff; --ok:#22b573; --mid:#ffb703; --bad:#ef476f;
+    --shadow:0 6px 0 rgba(43,35,80,.12), 0 10px 24px rgba(43,35,80,.10);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:'Fredoka','Nunito','Segoe UI',system-ui,sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 10% 10%, #ffe3f1 0 120px, transparent 121px),
+      radial-gradient(circle at 92% 18%, #dff3ff 0 150px, transparent 151px),
+      radial-gradient(circle at 85% 90%, #fff1c7 0 140px, transparent 141px),
+      linear-gradient(160deg,#fff8ec,#eef6ff);
+    background-attachment:fixed;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:18px 16px 40px}
+  .screen{display:none}
+  .screen.active{display:block;animation:fadeIn .25s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  h1{font-size:clamp(1.7rem,5vw,2.4rem);margin:.2em 0 .1em;line-height:1.15}
+  h2{font-size:1.4rem;margin:.4em 0}
+  .sub{color:var(--soft);font-size:1.1rem;margin:0 0 16px}
+  .hello{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+  .mascot{flex:none;animation:bob 2.4s ease-in-out infinite;cursor:pointer}
+  .cham{animation:colorshift 9s ease-in-out infinite}
+  @keyframes colorshift{0%,100%{filter:none}33%{filter:hue-rotate(-70deg)}66%{filter:hue-rotate(110deg)}}
+  .pupil{animation:look 4s ease-in-out infinite}
+  @keyframes look{0%,40%,100%{transform:translateX(0)}50%,80%{transform:translateX(-3px)}}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-6px) rotate(4deg)}}
+
+  .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media(min-width:620px){.tiles{grid-template-columns:repeat(3,1fr)}}
+  .tile{
+    position:relative;border:3px solid transparent;border-radius:22px;padding:14px 12px;
+    background:var(--bg);color:var(--ink);text-align:left;cursor:pointer;font:inherit;
+    box-shadow:var(--shadow);transition:transform .12s, border-color .12s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .tile:active{transform:scale(.97)}
+  .tile .ic{font-size:2rem;display:block}
+  .tile .nm{font-weight:600;font-size:1.1rem;display:block;margin-top:4px}
+  .tile .ds{font-size:.85rem;color:var(--soft);display:block;margin-top:2px}
+  .tile.sel{border-color:var(--ink);transform:translateY(-2px)}
+  .tile.sel::after{
+    content:"✓";position:absolute;top:8px;right:10px;width:28px;height:28px;border-radius:50%;
+    background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;
+  }
+  .selrow{display:flex;justify-content:space-between;align-items:center;margin:14px 2px 4px;flex-wrap:wrap;gap:8px}
+  .link{background:none;border:none;color:var(--soft);font:inherit;text-decoration:underline;cursor:pointer;padding:4px}
+
+  .switch{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:12px 14px;box-shadow:var(--shadow);cursor:pointer;margin:14px 0;user-select:none}
+  .switch input{display:none}
+  .knob{width:54px;height:30px;border-radius:30px;background:#d9d4ee;position:relative;transition:background .2s;flex:none}
+  .knob::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 2px 4px rgba(0,0,0,.2)}
+  .switch input:checked + .knob{background:#ff7a3d}
+  .switch input:checked + .knob::after{left:27px}
+  .switch .lbl b{display:block}
+  .switch .lbl span{color:var(--soft);font-size:.9rem}
+
+  .btn{
+    font:inherit;font-weight:600;font-size:1.15rem;border:none;border-radius:18px;padding:14px 20px;cursor:pointer;
+    background:var(--ink);color:#fff;box-shadow:0 5px 0 #17112f;transition:transform .08s, box-shadow .08s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .btn:active{transform:translateY(4px);box-shadow:0 1px 0 #17112f}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn.big{width:100%;font-size:1.35rem;padding:18px}
+  .btn.go{background:#22b573;box-shadow:0 5px 0 #168a55}
+  .btn.go:active{box-shadow:0 1px 0 #168a55}
+  .btn.light{background:#fff;color:var(--ink);box-shadow:0 5px 0 #d6d0ec}
+  .btn.light:active{box-shadow:0 1px 0 #d6d0ec}
+  .btn.warn{background:#ef476f;box-shadow:0 5px 0 #b72c50}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+
+  /* Quiz */
+  .topbar{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .x{width:44px;height:44px;border-radius:50%;border:none;background:#fff;box-shadow:var(--shadow);font-size:1.2rem;cursor:pointer;color:var(--ink)}
+  .progress{flex:1;height:18px;background:#fff;border-radius:20px;overflow:hidden;box-shadow:inset 0 2px 4px rgba(0,0,0,.08)}
+  .progress>div{height:100%;width:0;background:linear-gradient(90deg,#ffbf1f,#ff7a3d,#ff5d8f);border-radius:20px;transition:width .35s}
+  .count{font-weight:600;min-width:56px;text-align:right}
+  .card{background:var(--card);border-radius:28px;padding:22px 20px;box-shadow:var(--shadow)}
+  .chip{display:inline-block;padding:6px 12px;border-radius:999px;font-weight:600;font-size:.95rem;background:var(--bg);margin-bottom:12px}
+  .qtext{font-size:clamp(1.2rem,4.2vw,1.5rem);line-height:1.4;margin:4px 0 10px}
+  .formula{font-size:clamp(2rem,9vw,3rem);font-weight:700;text-align:center;margin:12px 0 6px;letter-spacing:.02em}
+  .formula sup{font-size:.55em}
+  .answer{display:flex;gap:10px;margin-top:16px}
+  .answer input{
+    flex:1;min-width:0;font:inherit;font-size:1.8rem;font-weight:600;text-align:center;padding:12px;border-radius:18px;
+    border:3px solid #d9d4ee;outline:none;color:var(--ink);background:#faf9ff;
+  }
+  .answer input:focus{border-color:#8b7cf6;background:#fff}
+  .yn{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+  .yn .btn{font-size:1.4rem;padding:18px}
+  .feedback{margin-top:16px;border-radius:18px;padding:0;font-size:1.15rem;line-height:1.45}
+  .feedback.show{padding:14px 16px}
+  .feedback.ok{background:#e3f8ee;color:#126b44}
+  .feedback.retry{background:#fff4d6;color:#7a5600}
+  .feedback.bad{background:#ffe5ec;color:#8f1d3b}
+  .feedback .head{font-weight:700;font-size:1.25rem;display:block;margin-bottom:4px}
+  .explain{margin-top:8px;background:rgba(255,255,255,.7);border-radius:12px;padding:10px 12px;color:var(--ink);font-size:1.05rem}
+  .explain sup{font-size:.7em}
+  pre.col{font-family:'Courier New',ui-monospace,monospace;font-size:1.25rem;font-weight:700;margin:6px 0 0;line-height:1.3}
+  .next{margin-top:16px}
+  .shake{animation:shake .4s}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+  .pop{animation:pop .35s}
+  @keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.04)}100%{transform:scale(1)}}
+
+  /* Result */
+  .stars{font-size:3.4rem;text-align:center;letter-spacing:6px;margin:6px 0}
+  .stars .off{filter:grayscale(1);opacity:.3}
+  .score{text-align:center;font-size:1.6rem;font-weight:700}
+  .msg{text-align:center;color:var(--soft);font-size:1.15rem;margin:4px 0 14px}
+  .list{list-style:none;padding:0;margin:10px 0 0}
+  .list li{display:flex;gap:10px;align-items:flex-start;padding:10px 4px;border-top:2px dashed #eee9fb;font-size:1.02rem}
+  .list li .m{font-size:1.2rem;flex:none;width:26px;text-align:center}
+  .list li .t{flex:1}
+  .list li .t small{color:var(--soft)}
+  .list sup{font-size:.7em}
+
+  /* Stats */
+  .bigstats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 16px}
+  .kpi{background:#fff;border-radius:18px;padding:12px;text-align:center;box-shadow:var(--shadow)}
+  .kpi b{display:block;font-size:1.6rem}
+  .kpi span{color:var(--soft);font-size:.85rem}
+  .tstat{background:#fff;border-radius:20px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .tstat summary{cursor:pointer;list-style:none}
+  .tstat summary::-webkit-details-marker{display:none}
+  .thead{display:flex;align-items:center;gap:10px}
+  .thead .ic{font-size:1.6rem}
+  .thead .nm{flex:1;font-weight:600}
+  .thead .pc{font-weight:700}
+  .sbar{display:flex;height:14px;border-radius:10px;overflow:hidden;background:#eee9fb;margin-top:8px}
+  .sbar i{display:block;height:100%}
+  .sbar .f{background:var(--ok)} .sbar .s{background:var(--mid)} .sbar .w{background:var(--bad)}
+  .types{margin-top:10px}
+  .trow{padding:8px 0 4px;border-top:1px dashed #eee9fb}
+  .trow .tl{display:flex;justify-content:space-between;font-size:.95rem}
+  .trow .sbar{height:10px;margin-top:5px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.9rem;color:var(--soft);margin:4px 0 12px}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .weak{background:#fff;border-radius:20px;padding:14px;margin-bottom:14px;box-shadow:var(--shadow)}
+  .weak ol{margin:6px 0 0;padding-left:22px}
+  .weak li{margin:4px 0}
+  table.hist{width:100%;border-collapse:collapse;background:#fff;border-radius:20px;overflow:hidden;box-shadow:var(--shadow);font-size:.95rem}
+  table.hist td,table.hist th{padding:9px 10px;text-align:left;border-bottom:1px solid #f0edf9}
+  table.hist th{background:#f6f3ff}
+  .empty{color:var(--soft);text-align:center;padding:20px}
+  .note{color:var(--soft);font-size:.9rem}
+
+  .confetti{position:fixed;top:-40px;font-size:1.8rem;pointer-events:none;z-index:50;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-size:1rem;z-index:60;max-width:90%;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- START -->
+  <section id="start" class="screen active">
+    <div class="hello">
+      <div class="mascot" aria-label="Chamäleon"><svg viewBox="0 0 130 100" width="92" height="72">
+        <path d="M8 86 Q65 80 124 88" stroke="#a0642b" stroke-width="7" fill="none" stroke-linecap="round"/>
+        <path d="M108 84 q6 -8 12 -6" stroke="#6fbf3a" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <g class="cham">
+          <path d="M34 56 C18 58 10 70 18 78 C25 85 36 78 32 70 C29 64 22 68 25 72" stroke="#5cc23a" stroke-width="8" fill="none" stroke-linecap="round"/>
+          <ellipse cx="62" cy="54" rx="32" ry="21" fill="#5cc23a"/>
+          <path d="M36 40 L42 30 L48 37 L54 27 L60 35 L66 26 L72 34 L78 28 L82 38" fill="#3f9e2a"/>
+          <ellipse cx="60" cy="60" rx="22" ry="9" fill="#9be36b"/>
+          <path d="M84 36 C104 32 118 44 118 54 C118 64 104 68 88 66 Z" fill="#5cc23a"/>
+          <path d="M98 60 Q108 64 116 58" stroke="#2e6e1c" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <circle cx="98" cy="46" r="11" fill="#7fd84f" stroke="#3f9e2a" stroke-width="2"/>
+          <circle cx="98" cy="46" r="7" fill="#fff"/>
+          <circle class="pupil" cx="100" cy="46" r="3.6" fill="#2b2350"/>
+          <path d="M48 70 L44 84 M76 70 L80 84" stroke="#4aa82e" stroke-width="7" stroke-linecap="round"/>
+          <circle cx="54" cy="48" r="3" fill="#ffd23f"/><circle cx="68" cy="44" r="2.5" fill="#ff8a5b"/><circle cx="74" cy="56" r="2.5" fill="#ffd23f"/>
+        </g>
+      </svg></div>
+      <div>
+        <h1 id="hello">Hallo!</h1>
+        <p class="sub">Was möchtest du heute üben? Tippe ein oder mehrere Themen an.</p>
+      </div>
+    </div>
+    <div id="tiles" class="tiles"></div>
+    <div class="selrow">
+      <span id="selinfo" class="note">Noch kein Thema gewählt</span>
+      <button class="link" id="selAll">Alle auswählen</button>
+    </div>
+    <label class="switch">
+      <input type="checkbox" id="hard">
+      <span class="knob"></span>
+      <span class="lbl"><b>🔥 Profi-Modus</b><span>Schwierigere Aufgaben</span></span>
+    </label>
+    <button class="btn go big" id="startBtn" disabled>Los geht's! 🚀</button>
+    <div class="row">
+      <button class="btn light" id="statsBtn">📊 Statistik</button>
+      <button class="btn light" id="weakBtn">🎯 Schwächen üben</button>
+    </div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quiz" class="screen">
+    <div class="topbar">
+      <button class="x" id="quit" aria-label="Runde abbrechen">✕</button>
+      <div class="progress"><div id="bar"></div></div>
+      <div class="count" id="count">1/10</div>
+    </div>
+    <div class="card" id="card">
+      <span class="chip" id="chip"></span>
+      <div class="qtext" id="qtext"></div>
+      <div class="formula" id="formula"></div>
+      <div id="answerArea"></div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="result" class="screen">
+    <div class="card">
+      <div class="stars" id="stars"></div>
+      <div class="score" id="score"></div>
+      <div class="msg" id="msg"></div>
+      <div id="resBtns"></div>
+      <ul class="list" id="reslist"></ul>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section id="stats" class="screen">
+    <div class="topbar">
+      <button class="x" id="statsBack" aria-label="Zurück">←</button>
+      <h2 style="margin:0">📊 Deine Statistik</h2>
+    </div>
+    <div id="statsBody"></div>
+  </section>
+</div>
+
+<script>
+// ===================== Einstellungen =====================
+const NAME = "Freda";          // Name für die Begrüßung
+const TASKS_PER_ROUND = 10;
+const STORE_KEY = "mathe-abenteuer-v1";
+
+// GEN-START
+// ===================== Hilfsfunktionen =====================
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const M = "−"; // Minuszeichen
+const isPrime = n => { if (n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };
+const factorize = n => { const f = []; let x = n; for (let p = 2; p * p <= x; p++) while (x % p === 0) { f.push(p); x /= p; } if (x > 1) f.push(x); return f; };
+const divisors = n => { const d = []; for (let i = 1; i <= n; i++) if (n % i === 0) d.push(i); return d; };
+const digitSum = n => String(n).split("").reduce((s, c) => s + +c, 0);
+const potExp = (b, e) => e === 1
+  ? `${b}<sup>1</sup> = ${b} &nbsp;(Exponent 1: die Basis selbst)`
+  : `${b}<sup>${e}</sup> = ${Array(e).fill(b).join(" · ")} = ${b ** e}`;
+
+function colLayout(nums, op, res) {
+  const w = Math.max(...nums.map(n => String(n).length), String(res).length) + 2;
+  const lines = nums.map((n, i) => (i === 0 ? "  " : op + " ") + String(n).padStart(w - 2));
+  lines.push("─".repeat(w));
+  lines.push(String(res).padStart(w));
+  return `<pre class="col">${lines.join("\n")}</pre>`;
+}
+
+// ===================== Themen =====================
+const TOPICS = {
+  potenzen:   { name: "Potenzen",        icon: "🚀", bg: "#ffe2d6", desc: "Basis 1–10, Exponent 1–3",
+                types: { pot_wert: [5, 3], pot_begriff: [2, 2], pot_basis: [2, 3], pot_exp: [1, 2] } },
+  quadrat:    { name: "Quadratzahlen",   icon: "🟪", bg: "#ece2ff", desc: "1² bis 20² – und umgekehrt",
+                types: { quad_wert: [6, 4], quad_wurzel: [4, 6] } },
+  begriffe:   { name: "Fachbegriffe",    icon: "📖", bg: "#d8f6f2", desc: "Summe, Differenz, Produkt, Quotient …",
+                types: { beg_einfach: [6, 3], beg_umkehr: [3, 3], beg_zwei: [1, 4] } },
+  regeln:     { name: "Rechenregeln",    icon: "🧮", bg: "#fff1c7", desc: "Punkt vor Strich, Klammern, geschickt rechnen",
+                types: { reg_punkt: [4, 3], reg_klammer: [4, 4], reg_vorteil: [2, 3] } },
+  teilbar:    { name: "Teilbarkeit & Primzahlen", icon: "🔍", bg: "#ffe0ea", desc: "Teiler, Regeln, Primzahlen",
+                types: { tei_frage: [4, 3], tei_prim: [3, 2], tei_primteiler: [1, 2], tei_anzahl: [2, 3] } },
+  schriftlich:{ name: "Schriftlich rechnen", icon: "✏️", bg: "#dbe9ff", desc: "Plus, minus, mal, geteilt",
+                types: { sch_add: [1, 1], sch_sub: [1, 1], sch_mul: [1, 1], sch_div: [1, 1] } },
+};
+const TYPE_LABEL = {
+  pot_wert: "Potenz berechnen", pot_begriff: "Basis & Exponent", pot_basis: "Umkehrung: Basis gesucht", pot_exp: "Exponent gesucht",
+  quad_wert: "Quadratzahl berechnen", quad_wurzel: "Umkehrung: Zahl gesucht",
+  beg_einfach: "Ein Rechenschritt", beg_umkehr: "Fehlende Zahl gesucht", beg_zwei: "Zwei Rechenschritte",
+  reg_punkt: "Punkt vor Strich", reg_klammer: "Klammern zuerst", reg_vorteil: "Geschickt rechnen",
+  tei_frage: "Teilbarkeitsregeln", tei_prim: "Primzahl erkennen", tei_primteiler: "Größter Primteiler", tei_anzahl: "Anzahl der Teiler",
+  sch_add: "Addieren", sch_sub: "Subtrahieren", sch_mul: "Multiplizieren", sch_div: "Dividieren",
+};
+const TYPE_TOPIC = {};
+for (const [k, t] of Object.entries(TOPICS)) for (const ty of Object.keys(t.types)) TYPE_TOPIC[ty] = k;
+
+// ===================== Aufgaben-Generatoren =====================
+const G = {
+  // ---------- Potenzen ----------
+  pot_wert(h) {
+    const b = Math.random() < 0.08 ? 1 : rnd(2, 10);
+    const e = h ? rnd(1, 3) : (Math.random() < 0.15 ? 1 : rnd(2, 3));
+    return { text: "Berechne die Potenz.", formula: `${b}<sup>${e}</sup> = ?`, answer: b ** e, explain: potExp(b, e) };
+  },
+  pot_begriff(h) {
+    const b = rnd(2, 10), e = h ? rnd(1, 3) : rnd(2, 3);
+    const text = Math.random() < 0.5 || e === 1
+      ? `Die <b>Basis</b> ist ${b}, der <b>Exponent</b> ist ${e}. Berechne den Wert der Potenz.`
+      : `Schreibe ${Array(e).fill(b).join(" · ")} als Potenz und berechne sie.`;
+    return { text, formula: "", answer: b ** e, explain: `Basis ${b}, Exponent ${e}:<br>${potExp(b, e)}` };
+  },
+  pot_basis(h) {
+    const e = h ? pick([2, 3, 3]) : pick([2, 2, 3]), b = rnd(2, 10), v = b ** e;
+    return { text: `Welche Zahl hoch ${e} ergibt ${v}?`, formula: `?<sup>${e}</sup> = ${v}`, answer: b,
+      explain: `${potExp(b, e)}<br>Also ist <b>${b}</b> die gesuchte Basis.` };
+  },
+  pot_exp(h) {
+    const b = rnd(2, 10), e = rnd(1, 3);
+    return { text: "Welcher Exponent fehlt?", formula: `${b}<sup>?</sup> = ${b ** e}`, answer: e,
+      explain: `${potExp(b, e)}<br>Der Exponent ist <b>${e}</b>.` };
+  },
+  // ---------- Quadratzahlen ----------
+  quad_wert(h) {
+    const n = h && Math.random() < 0.7 ? rnd(11, 20) : rnd(1, 20);
+    return { text: "Berechne die Quadratzahl.", formula: `${n}<sup>2</sup> = ?`, answer: n * n,
+      explain: `${n}<sup>2</sup> = ${n} · ${n} = ${n * n}` };
+  },
+  quad_wurzel(h) {
+    const n = h && Math.random() < 0.7 ? rnd(11, 20) : rnd(1, 20);
+    return { text: `Welche Zahl ergibt quadriert ${n * n}?`, formula: `?<sup>2</sup> = ${n * n}`, answer: n,
+      explain: `${n} · ${n} = ${n * n}, also ist <b>${n}</b> die gesuchte Zahl.` };
+  },
+  // ---------- Fachbegriffe ----------
+  beg_einfach(h) {
+    const lo = h ? 100 : 10, hi = h ? 999 : 500;
+    const op = pick(["add", "sub", "mul", "div"]);
+    if (op === "add") {
+      const a = rnd(lo, hi), b = rnd(lo, hi);
+      const text = pick([`Berechne die <b>Summe</b> aus ${a} und ${b}.`, `Addiere ${a} und ${b}.`,
+        `Der erste <b>Summand</b> ist ${a}, der zweite <b>Summand</b> ist ${b}. Wie heißt die <b>Summe</b>?`]);
+      return { text, answer: a + b, explain: `Summand + Summand = Summe<br>${a} + ${b} = ${a + b}` };
+    }
+    if (op === "sub") {
+      const a = rnd(Math.max(lo + 20, 120), 999), b = rnd(lo, a - 10);
+      const text = pick([`Berechne die <b>Differenz</b> aus ${a} und ${b}.`, `Subtrahiere ${b} von ${a}.`,
+        `Der <b>Minuend</b> ist ${a}, der <b>Subtrahend</b> ist ${b}. Berechne die <b>Differenz</b>.`, `Vermindere ${a} um ${b}.`]);
+      return { text, answer: a - b, explain: `Minuend ${M} Subtrahend = Differenz<br>${a} ${M} ${b} = ${a - b}` };
+    }
+    if (op === "mul") {
+      const a = h ? rnd(12, 99) : rnd(12, 120), b = h ? rnd(11, 25) : rnd(2, 9);
+      const text = pick([`Berechne das <b>Produkt</b> aus ${a} und ${b}.`, `Multipliziere ${a} mit ${b}.`,
+        `Der erste <b>Faktor</b> ist ${a}, der zweite <b>Faktor</b> ist ${b}. Wie heißt das <b>Produkt</b>?`]);
+      return { text, answer: a * b, explain: `Faktor · Faktor = Produkt<br>${a} · ${b} = ${a * b}` };
+    }
+    const d = h ? rnd(6, 19) : rnd(2, 9), q = rnd(11, Math.floor(999 / d)), D = q * d;
+    const text = pick([`Berechne den <b>Quotienten</b> aus ${D} und ${d}.`, `Dividiere ${D} durch ${d}.`,
+      `Der <b>Dividend</b> ist ${D}, der <b>Divisor</b> ist ${d}. Wie heißt der <b>Quotient</b>?`, `Teile ${D} durch ${d}.`]);
+    return { text, answer: q, explain: `Dividend : Divisor = Quotient<br>${D} : ${d} = ${q}` };
+  },
+  beg_umkehr(h) {
+    const v = pick(h ? ["add", "min", "sub", "mul", "dvd", "dvs"] : ["add", "min", "sub", "mul", "dvd"]);
+    if (v === "add") {
+      const a = rnd(50, 450), x = rnd(50, 450), S = a + x;
+      return { text: `Die <b>Summe</b> ist ${S}. Ein <b>Summand</b> ist ${a}. Wie heißt der andere Summand?`, answer: x,
+        explain: `Rechne rückwärts: ${S} ${M} ${a} = ${x}<br>Probe: ${a} + ${x} = ${S}` };
+    }
+    if (v === "min") {
+      const b = rnd(20, 400), D = rnd(20, 500);
+      return { text: `Die <b>Differenz</b> ist ${D}, der <b>Subtrahend</b> ist ${b}. Wie heißt der <b>Minuend</b>?`, answer: D + b,
+        explain: `Minuend = Differenz + Subtrahend<br>${D} + ${b} = ${D + b}<br>Probe: ${D + b} ${M} ${b} = ${D}` };
+    }
+    if (v === "sub") {
+      const Mi = rnd(200, 999), D = rnd(20, Mi - 20);
+      return { text: `Der <b>Minuend</b> ist ${Mi}, die <b>Differenz</b> ist ${D}. Wie heißt der <b>Subtrahend</b>?`, answer: Mi - D,
+        explain: `Subtrahend = Minuend ${M} Differenz<br>${Mi} ${M} ${D} = ${Mi - D}` };
+    }
+    if (v === "mul") {
+      const a = rnd(2, 9), x = rnd(11, h ? 99 : 60), P = a * x;
+      return { text: `Das <b>Produkt</b> ist ${P}. Ein <b>Faktor</b> ist ${a}. Wie heißt der andere Faktor?`, answer: x,
+        explain: `Rechne rückwärts: ${P} : ${a} = ${x}<br>Probe: ${a} · ${x} = ${P}` };
+    }
+    if (v === "dvd") {
+      const d = rnd(2, 9), q = rnd(11, 99);
+      return { text: `Der <b>Quotient</b> ist ${q}, der <b>Divisor</b> ist ${d}. Wie heißt der <b>Dividend</b>?`, answer: q * d,
+        explain: `Dividend = Quotient · Divisor<br>${q} · ${d} = ${q * d}` };
+    }
+    const d = rnd(2, 9), q = rnd(11, 99), D = q * d;
+    return { text: `Der <b>Dividend</b> ist ${D}, der <b>Quotient</b> ist ${q}. Wie heißt der <b>Divisor</b>?`, answer: d,
+      explain: `Divisor = Dividend : Quotient<br>${D} : ${q} = ${d}` };
+  },
+  beg_zwei(h) {
+    const v = pick(h ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4]);
+    if (v === 1) {
+      const a = rnd(11, 40), b = rnd(2, 9), c = rnd(10, 200), p = a * b;
+      return { text: `Addiere zum <b>Produkt</b> aus ${a} und ${b} die Zahl ${c}.`, answer: p + c,
+        explain: `1. Produkt: ${a} · ${b} = ${p}<br>2. Addieren: ${p} + ${c} = ${p + c}` };
+    }
+    if (v === 2) {
+      const d = rnd(2, 9), q = rnd(30, Math.min(120, Math.floor(999 / d))), D = q * d, c = rnd(5, q - 5);
+      return { text: `Vermindere den <b>Quotienten</b> aus ${D} und ${d} um ${c}.`, answer: q - c,
+        explain: `1. Quotient: ${D} : ${d} = ${q}<br>2. Vermindern: ${q} ${M} ${c} = ${q - c}` };
+    }
+    if (v === 3) {
+      const a = rnd(10, 60), b = rnd(10, 60), c = rnd(2, 9), s = a + b;
+      return { text: `Multipliziere die <b>Summe</b> aus ${a} und ${b} mit ${c}.`, answer: s * c,
+        explain: `1. Summe: ${a} + ${b} = ${s}<br>2. Multiplizieren: ${s} · ${c} = ${s * c}` };
+    }
+    if (v === 4) {
+      const c = rnd(2, 9), q = rnd(5, 40), b = rnd(10, 200), a = q * c + b;
+      return { text: `Dividiere die <b>Differenz</b> aus ${a} und ${b} durch ${c}.`, answer: q,
+        explain: `1. Differenz: ${a} ${M} ${b} = ${a - b}<br>2. Dividieren: ${a - b} : ${c} = ${q}` };
+    }
+    if (v === 5) {
+      let a, b, c, d;
+      do { a = rnd(11, 30); b = rnd(2, 9); c = rnd(5, 40); d = rnd(5, 40); } while (a * b <= c + d);
+      const p = a * b, s = c + d;
+      return { text: `Subtrahiere die <b>Summe</b> aus ${c} und ${d} vom <b>Produkt</b> aus ${a} und ${b}.`, answer: p - s,
+        explain: `1. Produkt: ${a} · ${b} = ${p}<br>2. Summe: ${c} + ${d} = ${s}<br>3. Subtrahieren: ${p} ${M} ${s} = ${p - s}` };
+    }
+    const d = rnd(2, 9), q = rnd(11, Math.floor(999 / d)), D = q * d, e = rnd(3, 15), f = rnd(2, 9);
+    return { text: `Addiere zum <b>Quotienten</b> aus ${D} und ${d} das <b>Produkt</b> aus ${e} und ${f}.`, answer: q + e * f,
+      explain: `1. Quotient: ${D} : ${d} = ${q}<br>2. Produkt: ${e} · ${f} = ${e * f}<br>3. Addieren: ${q} + ${e * f} = ${q + e * f}` };
+  },
+  // ---------- Rechenregeln ----------
+  reg_punkt(h) {
+    const v = pick(h ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4]);
+    const T = "Berechne. Achte auf die Rechenregeln!";
+    if (v === 1 || v === 2) {
+      const b = rnd(2, 12), c = rnd(2, 12), p = b * c;
+      const a = v === 1 ? rnd(10, 99) : p + rnd(1, 80);
+      const ans = v === 1 ? a + p : a - p, op = v === 1 ? "+" : M;
+      return { text: T, formula: `${a} ${op} ${b} · ${c}`, answer: ans,
+        explain: `Punkt vor Strich!<br>1. ${b} · ${c} = ${p}<br>2. ${a} ${op} ${p} = ${ans}` };
+    }
+    if (v === 3 || v === 4) {
+      const c = rnd(2, 9), q = rnd(2, 15), B = q * c;
+      const a = v === 3 ? rnd(10, 99) : q + rnd(1, 80);
+      const ans = v === 3 ? a + q : a - q, op = v === 3 ? "+" : M;
+      return { text: T, formula: `${a} ${op} ${B} : ${c}`, answer: ans,
+        explain: `Punkt vor Strich!<br>1. ${B} : ${c} = ${q}<br>2. ${a} ${op} ${q} = ${ans}` };
+    }
+    if (v === 5) {
+      const a = rnd(3, 12), b = rnd(3, 12), c = rnd(2, 9), d = rnd(2, 9), p1 = a * b, p2 = c * d;
+      const plus = p1 <= p2 || Math.random() < 0.5, ans = plus ? p1 + p2 : p1 - p2, op = plus ? "+" : M;
+      return { text: T, formula: `${a} · ${b} ${op} ${c} · ${d}`, answer: ans,
+        explain: `Punkt vor Strich!<br>1. ${a} · ${b} = ${p1}<br>2. ${c} · ${d} = ${p2}<br>3. ${p1} ${op} ${p2} = ${ans}` };
+    }
+    let a, b, c, q;
+    do { a = rnd(4, 12); b = rnd(4, 12); c = rnd(2, 9); q = rnd(2, 12); } while (a * b <= q);
+    const p = a * b, B = q * c;
+    return { text: T, formula: `${a} · ${b} ${M} ${B} : ${c}`, answer: p - q,
+      explain: `Punkt vor Strich!<br>1. ${a} · ${b} = ${p}<br>2. ${B} : ${c} = ${q}<br>3. ${p} ${M} ${q} = ${p - q}` };
+  },
+  reg_klammer(h) {
+    const v = pick(h ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4]);
+    const T = "Berechne. Was steht in der Klammer?";
+    if (v === 1) {
+      const a = rnd(5, 40), b = rnd(5, 40), c = rnd(2, 9), s = a + b;
+      return { text: T, formula: `(${a} + ${b}) · ${c}`, answer: s * c,
+        explain: `Klammer zuerst!<br>1. ${a} + ${b} = ${s}<br>2. ${s} · ${c} = ${s * c}` };
+    }
+    if (v === 2) {
+      const a = rnd(20, 80), b = rnd(2, a - 2), c = rnd(2, 9), s = a - b;
+      return { text: T, formula: `(${a} ${M} ${b}) · ${c}`, answer: s * c,
+        explain: `Klammer zuerst!<br>1. ${a} ${M} ${b} = ${s}<br>2. ${s} · ${c} = ${s * c}` };
+    }
+    if (v === 3) {
+      const c = rnd(2, 9), q = rnd(3, 30), s = c * q, a = rnd(1, s - 1), b = s - a;
+      return { text: T, formula: `(${a} + ${b}) : ${c}`, answer: q,
+        explain: `Klammer zuerst!<br>1. ${a} + ${b} = ${s}<br>2. ${s} : ${c} = ${q}` };
+    }
+    if (v === 4) {
+      const c = rnd(2, 9), a = rnd(20, 90), b = rnd(2, a - 2), s = a - b;
+      return { text: T, formula: `${c} · (${a} ${M} ${b})`, answer: c * s,
+        explain: `Klammer zuerst!<br>1. ${a} ${M} ${b} = ${s}<br>2. ${c} · ${s} = ${c * s}` };
+    }
+    if (v === 5) {
+      const d = rnd(2, 6), b = rnd(2, 15), c = rnd(2, 15), s = b + c, p = s * d, a = p + rnd(5, 100);
+      return { text: T, formula: `${a} ${M} (${b} + ${c}) · ${d}`, answer: a - p,
+        explain: `Klammer zuerst, dann Punkt vor Strich!<br>1. ${b} + ${c} = ${s}<br>2. ${s} · ${d} = ${p}<br>3. ${a} ${M} ${p} = ${a - p}` };
+    }
+    const a = rnd(3, 15), b = rnd(3, 15), c = rnd(8, 20), d = rnd(1, c - 2), s1 = a + b, s2 = c - d;
+    return { text: T, formula: `(${a} + ${b}) · (${c} ${M} ${d})`, answer: s1 * s2,
+      explain: `Klammern zuerst!<br>1. ${a} + ${b} = ${s1}<br>2. ${c} ${M} ${d} = ${s2}<br>3. ${s1} · ${s2} = ${s1 * s2}` };
+  },
+  reg_vorteil(h) {
+    const v = pick(h ? [1, 2, 3, 4] : [1, 2]);
+    const T = "Rechne geschickt! 💡";
+    if (v === 1) {
+      const [f1, f2] = pick([[25, 4], [5, 2], [50, 2], [20, 5], [2, 50], [4, 25], [5, 20]]), x = rnd(3, 19), p = f1 * f2;
+      return { text: T, formula: `${f1} · ${x} · ${f2}`, answer: p * x,
+        explain: `Tausche die Faktoren: ${f1} · ${f2} = ${p}<br>Dann: ${p} · ${x} = ${p * x}` };
+    }
+    if (v === 2) {
+      const a = rnd(11, 89), c = 100 - a, b = rnd(12, 98);
+      return { text: T, formula: `${a} + ${b} + ${c}`, answer: a + b + c,
+        explain: `Tausche die Summanden: ${a} + ${c} = 100<br>Dann: 100 + ${b} = ${100 + b}` };
+    }
+    if (v === 3) {
+      const n = rnd(3, 9), m = pick([99, 98, 101, 102]), k = Math.abs(m - 100), op = m < 100 ? M : "+";
+      return { text: T, formula: `${n} · ${m}`, answer: n * m,
+        explain: `${m} = 100 ${op} ${k}<br>${n} · 100 ${op} ${n} · ${k} = ${n * 100} ${op} ${n * k} = ${n * m}` };
+    }
+    const a = rnd(11, 89), b = 100 - a, c = rnd(3, 9);
+    return { text: T, formula: `${a} · ${c} + ${b} · ${c}`, answer: 100 * c,
+      explain: `Klammere ${c} aus: (${a} + ${b}) · ${c}<br>= 100 · ${c} = ${100 * c}` };
+  },
+  // ---------- Teilbarkeit & Primzahlen ----------
+  tei_frage(h) {
+    const d = pick(h ? [3, 4, 6, 9, 25, 2, 5] : [2, 3, 5, 10, 9]);
+    let n;
+    if (Math.random() < 0.5) n = d * rnd(Math.ceil(100 / d), Math.floor(999 / d));
+    else do { n = rnd(100, 999); } while (n % d === 0);
+    const s = String(n), last = s.slice(-1), last2 = +s.slice(-2), qs = digitSum(n), digits = s.split("").join(" + ");
+    const rules = {
+      2: `Regel: Durch 2 teilbar, wenn die letzte Ziffer gerade ist (0, 2, 4, 6, 8). Letzte Ziffer: ${last}.`,
+      3: `Regel: Durch 3 teilbar, wenn die Quersumme durch 3 teilbar ist. Quersumme: ${digits} = ${qs}.`,
+      4: `Regel: Durch 4 teilbar, wenn die Zahl aus den letzten zwei Ziffern durch 4 teilbar ist. Letzte zwei Ziffern: ${last2}.`,
+      5: `Regel: Durch 5 teilbar, wenn die letzte Ziffer 0 oder 5 ist. Letzte Ziffer: ${last}.`,
+      6: `Regel: Durch 6 teilbar, wenn die Zahl durch 2 <u>und</u> durch 3 teilbar ist. Letzte Ziffer: ${last}, Quersumme: ${qs}.`,
+      9: `Regel: Durch 9 teilbar, wenn die Quersumme durch 9 teilbar ist. Quersumme: ${digits} = ${qs}.`,
+      10: `Regel: Durch 10 teilbar, wenn die letzte Ziffer 0 ist. Letzte Ziffer: ${last}.`,
+      25: `Regel: Durch 25 teilbar, wenn die letzten zwei Ziffern 00, 25, 50 oder 75 sind. Letzte zwei Ziffern: ${s.slice(-2)}.`,
+    };
+    const ok = n % d === 0;
+    const calc = ok ? `${n} : ${d} = ${n / d}` : `${n} : ${d} = ${Math.floor(n / d)} Rest ${n % d}`;
+    return { kind: "yn", text: `Ist <b>${n}</b> durch <b>${d}</b> teilbar?`, answer: ok ? "ja" : "nein",
+      explain: `${rules[d]}<br>${calc} → <b>${ok ? "Ja" : "Nein"}</b>` };
+  },
+  tei_prim(h) {
+    const max = h ? 100 : 50;
+    let n;
+    if (Math.random() < 0.5) do { n = rnd(2, max); } while (!isPrime(n));
+    else do { n = rnd(4, max); } while (isPrime(n));
+    const p = isPrime(n);
+    let explain;
+    if (p) explain = `${n} hat nur die Teiler 1 und ${n}. → <b>Ja, Primzahl</b>`;
+    else { const f = factorize(n)[0]; explain = `${n} = ${f} · ${n / f}, also hat ${n} mehr als zwei Teiler. → <b>Keine Primzahl</b>`; }
+    return { kind: "yn", text: `Ist <b>${n}</b> eine Primzahl?`, answer: p ? "ja" : "nein", explain };
+  },
+  tei_primteiler(h) {
+    const max = h ? 200 : 60;
+    let n; do { n = rnd(12, max); } while (isPrime(n));
+    const f = factorize(n), ans = Math.max(...f);
+    return { text: `Welches ist der größte <b>Primteiler</b> von ${n}?`, answer: ans,
+      explain: `Zerlege in Primfaktoren: ${n} = ${f.join(" · ")}<br>Der größte Primteiler ist <b>${ans}</b>.` };
+  },
+  tei_anzahl(h) {
+    const n = h ? rnd(20, 100) : rnd(6, 40), d = divisors(n);
+    const pairs = []; for (let i = 1; i * i <= n; i++) if (n % i === 0) pairs.push(i * i === n ? `${i} · ${i}` : `${i} · ${n / i}`);
+    return { text: `Wie viele <b>Teiler</b> hat ${n}?`, answer: d.length,
+      explain: `Teilerpaare: ${pairs.join(", ")}<br>Teiler: ${d.join(", ")} → <b>${d.length} Teiler</b>` };
+  },
+  // ---------- Schriftlich rechnen ----------
+  sch_add(h) {
+    const nums = h ? [rnd(100, 999), rnd(100, 999), rnd(100, 999)] : [rnd(100, 999), rnd(100, 999)];
+    const s = nums.reduce((a, b) => a + b, 0);
+    return { text: "Rechne schriftlich.", formula: nums.join(" + "), answer: s, explain: colLayout(nums, "+", s) };
+  },
+  sch_sub(h) {
+    let nums;
+    if (h) { const a = rnd(600, 999), b = rnd(100, 300), c = rnd(50, a - b - 20); nums = [a, b, c]; }
+    else { const a = rnd(300, 999), b = rnd(100, a - 50); nums = [a, b]; }
+    const r = nums.slice(1).reduce((x, y) => x - y, nums[0]);
+    return { text: "Rechne schriftlich.", formula: nums.join(` ${M} `), answer: r, explain: colLayout(nums, M, r) };
+  },
+  sch_mul(h) {
+    const a = rnd(100, 999);
+    if (h) {
+      const b = rnd(11, 39), t = Math.floor(b / 10), e = b % 10, p1 = a * t * 10, p2 = a * e, w = String(a * b).length + 2;
+      const lines = [`${a} · ${b}`, "─".repeat(Math.max(w, 9)), String(p1).padStart(w) + `   (${a} · ${t * 10})`,
+        String(p2).padStart(w) + `   (${a} · ${e})`, "─".repeat(Math.max(w, 9)), String(a * b).padStart(w)];
+      return { text: "Rechne schriftlich.", formula: `${a} · ${b}`, answer: a * b, explain: `<pre class="col">${lines.join("\n")}</pre>` };
+    }
+    const b = rnd(2, 9), H = Math.floor(a / 100) * 100, Z = Math.floor((a % 100) / 10) * 10, E = a % 10;
+    return { text: "Rechne schriftlich.", formula: `${a} · ${b}`, answer: a * b,
+      explain: `Zerlegt: ${H} · ${b} + ${Z} · ${b} + ${E} · ${b}<br>= ${H * b} + ${Z * b} + ${E * b} = <b>${a * b}</b>` };
+  },
+  sch_div(h) {
+    const d = h ? rnd(11, 25) : rnd(2, 9);
+    const q = rnd(Math.max(12, Math.ceil(100 / d)), Math.floor(999 / d)), D = q * d;
+    return { text: "Rechne schriftlich.", formula: `${D} : ${d}`, answer: q,
+      explain: `${D} : ${d} = ${q}<br>Probe: ${q} · ${d} = ${D}` };
+  },
+};
+
+function makeTask(type, hard) {
+  const t = G[type](hard);
+  return { type, topic: TYPE_TOPIC[type], kind: t.kind || "num", text: t.text, formula: t.formula || "", answer: t.answer, explain: t.explain };
+}
+function pickType(topic, hard) {
+  const entries = Object.entries(TOPICS[topic].types);
+  const total = entries.reduce((s, [, w]) => s + w[hard ? 1 : 0], 0);
+  let r = Math.random() * total;
+  for (const [ty, w] of entries) { r -= w[hard ? 1 : 0]; if (r < 0) return ty; }
+  return entries[0][0];
+}
+function buildSet(typeFn, hard, n) {
+  const tasks = [], seen = new Set();
+  for (let i = 0; i < n; i++) {
+    let t, tries = 0;
+    do { t = makeTask(typeFn(i), hard); tries++; } while (seen.has(t.type + t.text + t.formula) && tries < 30);
+    seen.add(t.type + t.text + t.formula);
+    tasks.push(t);
+  }
+  return shuffle(tasks);
+}
+function generateByTopics(topics, hard, n = TASKS_PER_ROUND) {
+  const order = shuffle(topics);
+  return buildSet(i => pickType(order[i % order.length], hard), hard, n);
+}
+function generateByTypes(types, hard, n = TASKS_PER_ROUND) {
+  const order = shuffle(types);
+  return buildSet(i => order[i % order.length], hard, n);
+}
+// GEN-END
+
+// ===================== Speicher =====================
+function loadStats() {
+  try { const s = JSON.parse(localStorage.getItem(STORE_KEY)); if (s && s.types) return s; } catch (e) {}
+  return { types: {}, sessions: [], hard: false, lastTopics: [] };
+}
+let stats = loadStats();
+function saveStats() { try { localStorage.setItem(STORE_KEY, JSON.stringify(stats)); } catch (e) {} }
+function record(type, res) {
+  stats.types[type] = stats.types[type] || { first: 0, second: 0, wrong: 0 };
+  stats.types[type][res]++;
+  saveStats();
+}
+const quality = s => { const n = s.first + s.second + s.wrong; return n ? (s.first + 0.5 * s.second) / n : 0; };
+const nOf = s => s.first + s.second + s.wrong;
+
+// ===================== UI =====================
+const $ = s => document.querySelector(s);
+function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id)); window.scrollTo(0, 0); }
+function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+
+$("#hello").textContent = `Hallo ${NAME}!`;
+const selected = new Set(stats.lastTopics || []);
+const hardBox = $("#hard");
+hardBox.checked = !!stats.hard;
+hardBox.addEventListener("change", () => { stats.hard = hardBox.checked; saveStats(); });
+
+function renderTiles() {
+  const box = $("#tiles"); box.innerHTML = "";
+  for (const [k, t] of Object.entries(TOPICS)) {
+    const b = document.createElement("button");
+    b.className = "tile" + (selected.has(k) ? " sel" : "");
+    b.style.setProperty("--bg", t.bg);
+    b.innerHTML = `<span class="ic">${t.icon}</span><span class="nm">${t.name}</span><span class="ds">${t.desc}</span>`;
+    b.onclick = () => { selected.has(k) ? selected.delete(k) : selected.add(k); renderTiles(); };
+    box.appendChild(b);
+  }
+  const n = selected.size;
+  $("#selinfo").textContent = n === 0 ? "Noch kein Thema gewählt" : n === 1 ? "1 Thema gewählt" : `${n} Themen gewählt – Aufgaben werden gemischt`;
+  $("#selAll").textContent = n === Object.keys(TOPICS).length ? "Auswahl löschen" : "Alle auswählen";
+  $("#startBtn").disabled = n === 0;
+}
+$("#selAll").onclick = () => {
+  if (selected.size === Object.keys(TOPICS).length) selected.clear(); else Object.keys(TOPICS).forEach(k => selected.add(k));
+  renderTiles();
+};
+renderTiles();
+
+// ----- Runde -----
+let round = null;
+function startRound(tasks, label) {
+  round = { tasks, idx: 0, attempt: 1, phase: "answer", results: [], label, hard: hardBox.checked };
+  show("quiz"); renderTask();
+}
+$("#startBtn").onclick = () => {
+  const topics = [...selected];
+  stats.lastTopics = topics; saveStats();
+  startRound(generateByTopics(topics, hardBox.checked), topics.map(k => TOPICS[k].name).join(", "));
+};
+
+function renderTask() {
+  const t = round.tasks[round.idx], top = TOPICS[t.topic];
+  round.attempt = 1; round.phase = "answer";
+  $("#bar").style.width = (round.idx / round.tasks.length * 100) + "%";
+  $("#count").textContent = `${round.idx + 1}/${round.tasks.length}`;
+  const chip = $("#chip"); chip.textContent = `${top.icon} ${top.name}`; chip.style.setProperty("--bg", top.bg);
+  $("#qtext").innerHTML = t.text;
+  $("#formula").innerHTML = t.formula; $("#formula").style.display = t.formula ? "" : "none";
+  const fb = $("#feedback"); fb.className = "feedback"; fb.innerHTML = "";
+  const area = $("#answerArea");
+  if (t.kind === "yn") {
+    area.innerHTML = `<div class="yn"><button class="btn go" data-a="ja">👍 Ja</button><button class="btn warn" data-a="nein">👎 Nein</button></div>`;
+    area.querySelectorAll("button").forEach(b => b.onclick = () => check(b.dataset.a));
+  } else {
+    area.innerHTML = `<div class="answer"><input id="ans" inputmode="numeric" autocomplete="off" placeholder="?" aria-label="Deine Antwort"><button class="btn go" id="checkBtn">Prüfen</button></div>`;
+    $("#checkBtn").onclick = () => check($("#ans").value);
+    setTimeout(() => $("#ans") && $("#ans").focus(), 50);
+  }
+}
+
+function check(raw) {
+  if (round.phase !== "answer") return;
+  const t = round.tasks[round.idx];
+  let given;
+  if (t.kind === "yn") given = raw;
+  else {
+    const clean = String(raw).replace(/[\s.]/g, "");
+    if (!/^\d+$/.test(clean)) { toast("Bitte gib eine Zahl ein 🙂"); $("#ans").focus(); return; }
+    given = +clean;
+  }
+  const correct = given === t.answer;
+  const fb = $("#feedback"), card = $("#card");
+  card.classList.remove("shake", "pop"); void card.offsetWidth;
+
+  if (correct) {
+    const res = round.attempt === 1 ? "first" : "second";
+    finishTask(res, given);
+    card.classList.add("pop");
+    fb.className = "feedback show ok";
+    fb.innerHTML = `<span class="head">${pick(["Super! 🎉", "Richtig! ⭐", "Klasse! 🙌", "Genau! 🥳", "Spitze! 🌟"])}</span>` +
+      (res === "second" ? `Im zweiten Versuch geschafft!<div class="explain">${t.explain}</div>` : "");
+    return;
+  }
+  card.classList.add("shake");
+  if (round.attempt === 1 && t.kind !== "yn") {
+    round.attempt = 2;
+    fb.className = "feedback show retry";
+    fb.innerHTML = `<span class="head">Fast! Versuch es noch einmal. 💪</span>Du hast noch einen Versuch.`;
+    const inp = $("#ans"); inp.value = ""; inp.focus();
+    return;
+  }
+  finishTask("wrong", given);
+  const shown = t.kind === "yn" ? (t.answer === "ja" ? "Ja" : "Nein") : t.answer;
+  fb.className = "feedback show bad";
+  fb.innerHTML = `<span class="head">Die richtige Lösung ist ${shown}.</span>So geht's:<div class="explain">${t.explain}</div>`;
+}
+
+function finishTask(res, given) {
+  const t = round.tasks[round.idx];
+  round.results.push({ task: t, res, given });
+  record(t.type, res);
+  round.phase = "next";
+  $("#bar").style.width = ((round.idx + 1) / round.tasks.length * 100) + "%";
+  const last = round.idx === round.tasks.length - 1;
+  $("#answerArea").innerHTML = `<button class="btn big next" id="nextBtn">${last ? "Zur Auswertung 🏁" : "Weiter ➜"}</button>`;
+  $("#nextBtn").onclick = next;
+  $("#nextBtn").focus();
+}
+
+function next() {
+  if (round.phase !== "next") return;
+  round.idx++;
+  if (round.idx >= round.tasks.length) endRound(); else renderTask();
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key !== "Enter" || !round || !$("#quiz").classList.contains("active")) return;
+  e.preventDefault();
+  if (round.phase === "answer") { const inp = $("#ans"); if (inp) check(inp.value); }
+  else next();
+});
+
+$("#quit").onclick = () => { if (confirm("Möchtest du die Runde abbrechen? Bereits gelöste Aufgaben zählen in der Statistik.")) { round = null; show("start"); } };
+
+function endRound() {
+  const r = round.results, total = r.length;
+  const first = r.filter(x => x.res === "first").length, second = r.filter(x => x.res === "second").length, wrong = total - first - second;
+  const pts = (first + 0.5 * second) / total;
+  const starsN = pts >= 0.95 ? 3 : pts >= 0.75 ? 2 : pts >= 0.5 ? 1 : 0;
+  stats.sessions.unshift({ d: Date.now(), label: round.label, first, second, wrong, total, hard: round.hard });
+  stats.sessions = stats.sessions.slice(0, 40);
+  saveStats();
+
+  $("#stars").innerHTML = [0, 1, 2].map(i => `<span class="${i < starsN ? "" : "off"}">⭐</span>`).join("");
+  $("#score").textContent = `${first + second} von ${total} richtig`;
+  const msgs = ["Nicht aufgeben – Übung macht den Meister! 🌱", "Gut gemacht – da geht noch mehr! 👍", "Sehr gut! Fast alles richtig! 🎈", "Perfekt! Du bist ein Mathe-Profi! 🏆"];
+  $("#msg").innerHTML = `${msgs[starsN]}<br><small>${first}× beim ersten Versuch, ${second}× beim zweiten Versuch</small>`;
+
+  const mistakes = r.filter(x => x.res !== "first").map(x => ({ ...x.task }));
+  const btns = $("#resBtns"); btns.innerHTML = "";
+  const mk = (txt, cls, fn) => { const b = document.createElement("button"); b.className = "btn " + cls; b.textContent = txt; b.onclick = fn; return b; };
+  if (mistakes.length) btns.appendChild(Object.assign(mk(`🔁 Fehler nochmal üben (${mistakes.length})`, "go big", () => startRound(shuffle(mistakes), round.label)), { style: "margin-bottom:12px" }));
+  const row = document.createElement("div"); row.className = "row"; row.style.marginTop = "0";
+  const label = round.label, retopics = stats.lastTopics;
+  row.appendChild(mk("🎲 Neue Runde", "light", () => {
+    if (label === "Schwächen üben") startWeak(); else startRound(generateByTopics(retopics, hardBox.checked), label);
+  }));
+  row.appendChild(mk("🏠 Startseite", "light", () => { round = null; renderTiles(); show("start"); }));
+  btns.appendChild(row);
+
+  $("#reslist").innerHTML = r.map(x => {
+    const t = x.task, m = x.res === "first" ? "✅" : x.res === "second" ? "🟡" : "❌";
+    const q = (t.formula ? t.formula.replace(" = ?", "") : t.text);
+    const sol = t.kind === "yn" ? (t.answer === "ja" ? "Ja" : "Nein") : t.answer;
+    return `<li><span class="m">${m}</span><span class="t">${t.formula ? `${t.text} <b>${q}</b>` : q}<br><small>Lösung: ${sol}</small></span></li>`;
+  }).join("");
+  show("result");
+  if (starsN === 3) confetti();
+}
+
+function confetti() {
+  const em = ["🎉", "⭐", "🎈", "✨", "🌟", "🦎"];
+  for (let i = 0; i < 36; i++) {
+    const c = document.createElement("div"); c.className = "confetti"; c.textContent = pick(em);
+    c.style.left = Math.random() * 100 + "vw"; c.style.animationDuration = (2 + Math.random() * 2) + "s"; c.style.animationDelay = Math.random() * .8 + "s";
+    document.body.appendChild(c); setTimeout(() => c.remove(), 5000);
+  }
+}
+
+// ----- Schwächen -----
+function weakTypes() {
+  return Object.entries(stats.types)
+    .filter(([ty, s]) => G[ty] && nOf(s) >= 3 && quality(s) < 0.9)
+    .sort((a, b) => quality(a[1]) - quality(b[1]))
+    .slice(0, 4);
+}
+function startWeak() {
+  const w = weakTypes();
+  if (!w.length) {
+    const any = Object.values(stats.types).some(s => nOf(s) >= 3);
+    toast(any ? "Keine Schwächen gefunden – super! 🌟" : "Übe erst ein paar Runden, dann findet das Chamäleon deine Schwächen. 🦎");
+    return;
+  }
+  startRound(generateByTypes(w.map(x => x[0]), hardBox.checked), "Schwächen üben");
+}
+$("#weakBtn").onclick = startWeak;
+
+// ----- Statistik -----
+const ampel = (s) => nOf(s) < 5 ? "⚪" : quality(s) >= 0.8 ? "🟢" : quality(s) >= 0.6 ? "🟡" : "🔴";
+function bar(s) {
+  const n = nOf(s) || 1;
+  return `<div class="sbar"><i class="f" style="width:${s.first / n * 100}%"></i><i class="s" style="width:${s.second / n * 100}%"></i><i class="w" style="width:${s.wrong / n * 100}%"></i></div>`;
+}
+function renderStats() {
+  const body = $("#statsBody");
+  const all = Object.values(stats.types).reduce((a, s) => ({ first: a.first + s.first, second: a.second + s.second, wrong: a.wrong + s.wrong }), { first: 0, second: 0, wrong: 0 });
+  const total = nOf(all);
+  if (!total) { body.innerHTML = `<div class="card empty">🦎 Noch keine Aufgaben gelöst.<br>Spiele eine Runde, dann siehst du hier deine Statistik!</div>`; return; }
+
+  let h = `<div class="bigstats">
+    <div class="kpi"><b>${total}</b><span>Aufgaben</span></div>
+    <div class="kpi"><b>${Math.round(all.first / total * 100)} %</b><span>beim 1. Versuch</span></div>
+    <div class="kpi"><b>${stats.sessions.length}</b><span>Runden</span></div></div>`;
+
+  const w = weakTypes();
+  h += `<div class="weak"><b>🎯 Hier lohnt sich Üben:</b>` + (w.length
+    ? `<ol>${w.map(([ty, s]) => `<li>${TOPICS[TYPE_TOPIC[ty]].icon} ${TOPICS[TYPE_TOPIC[ty]].name}: <b>${TYPE_LABEL[ty]}</b> – ${Math.round(quality(s) * 100)} %</li>`).join("")}</ol>
+       <button class="btn go" style="margin-top:10px;width:100%" id="weakBtn2">Jetzt Schwächen üben</button>`
+    : `<p class="note" style="margin:6px 0 0">Noch keine Problem-Themen erkannt (ab 3 Aufgaben pro Aufgabentyp).</p>`) + `</div>`;
+
+  h += `<div class="legend"><span><i style="background:var(--ok)"></i>1. Versuch</span><span><i style="background:var(--mid)"></i>2. Versuch</span><span><i style="background:var(--bad)"></i>falsch</span><span>⚪ zu wenig Daten</span></div>`;
+
+  for (const [k, t] of Object.entries(TOPICS)) {
+    const types = Object.keys(t.types).filter(ty => stats.types[ty] && nOf(stats.types[ty]));
+    const sum = types.reduce((a, ty) => { const s = stats.types[ty]; return { first: a.first + s.first, second: a.second + s.second, wrong: a.wrong + s.wrong }; }, { first: 0, second: 0, wrong: 0 });
+    const n = nOf(sum);
+    h += `<details class="tstat"><summary><div class="thead"><span class="ic">${t.icon}</span><span class="nm">${t.name}</span>
+      <span class="pc">${n ? Math.round(quality(sum) * 100) + " % " + ampel(sum) : "–"}</span></div>
+      ${n ? bar(sum) : ""}<div class="note" style="margin-top:4px">${n ? n + " Aufgaben · Tippen für Details" : "Noch nicht geübt"}</div></summary>
+      <div class="types">${types.map(ty => { const s = stats.types[ty]; return `<div class="trow"><div class="tl"><span>${TYPE_LABEL[ty]}</span><span>${Math.round(quality(s) * 100)} % ${ampel(s)} <small class="note">(${nOf(s)})</small></span></div>${bar(s)}</div>`; }).join("")}</div>
+    </details>`;
+  }
+
+  if (stats.sessions.length) {
+    h += `<h2>🕒 Letzte Runden</h2><table class="hist"><tr><th>Datum</th><th>Themen</th><th>Ergebnis</th></tr>` +
+      stats.sessions.slice(0, 15).map(s => {
+        const d = new Date(s.d);
+        return `<tr><td>${d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" })}<br><small class="note">${d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}</small></td>
+          <td>${s.label}${s.hard ? " 🔥" : ""}</td><td><b>${s.first + s.second}/${s.total}</b><br><small class="note">${s.first}× sofort</small></td></tr>`;
+      }).join("") + `</table>`;
+  }
+  h += `<p class="note" style="margin-top:16px">Prozentwert: Aufgaben im 1. Versuch zählen voll, im 2. Versuch halb. 🟢 ab 80 %, 🟡 ab 60 %, 🔴 darunter.</p>
+    <button class="btn light" id="resetBtn" style="width:100%;margin-top:6px">🗑️ Statistik zurücksetzen</button>`;
+  body.innerHTML = h;
+  const wb = $("#weakBtn2"); if (wb) wb.onclick = startWeak;
+  $("#resetBtn").onclick = () => {
+    if (confirm("Wirklich die ganze Statistik löschen? Das kann nicht rückgängig gemacht werden.")) {
+      stats.types = {}; stats.sessions = []; saveStats(); renderStats();
+    }
+  };
+}
+$("#statsBtn").onclick = () => { renderStats(); show("stats"); };
+$("#statsBack").onclick = () => show("start");
+</script>
+</body>
+</html>
